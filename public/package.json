@@ -1,0 +1,1 @@
+{"description":"موقع ALWANI PHOTO المستقل لبيع صور مباريات كرة القدم في البحرين","engines":{"node":">=18"},"main":"server.js","name":"alwani-photo-website","scripts":{"start":"node server.js"},"version":"1.0.0"}

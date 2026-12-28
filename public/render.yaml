@@ -1,0 +1,14 @@
+# Render Blueprint — ALWANI PHOTO
+# تنبيه: خطة Render المجانية تنام بعد 15 دقيقة خمول، وقرصها مؤقت:
+# الصور المرفوعة والطلبات تضيع عند النوم/إعادة التشغيل. للبيع الحقيقي
+# استخدم خطة مدفوعة مع Persistent Disk وDATA_DIR=/data، أو Railway Volume.
+services:
+  - type: web
+    name: alwani-photo
+    runtime: docker
+    plan: free
+    envVars:
+      - key: OWNER_PASSWORD
+        sync: false
+      - key: PAYMENT_MODE
+        value: manual
