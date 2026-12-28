@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALWANI PHOTO — صور المباريات</title>
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/logo.png">
+<style>
+:root{--bg:#0a0a0a;--card:#161616;--gold:#c9a227;--text:#f5f5f5;--muted:#aaa;--border:#2a2a2a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(10,10,10,.95);z-index:10;flex-wrap:wrap}
+header img{height:52px;border-radius:8px}
+.brand{font-weight:800;letter-spacing:2px}.brand small{display:block;color:var(--gold);letter-spacing:0;font-weight:600}
+nav{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+button{background:var(--gold);color:#000;border:0;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;font-size:15px}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+button:disabled{opacity:.45;cursor:not-allowed}
+main{max-width:1100px;margin:auto;padding:18px}
+.hero{text-align:center;padding:26px 10px}.hero img{height:150px;border-radius:16px}
+.hero h1{margin:10px 0 4px}.hero p{color:var(--muted)}
+.search{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+input,select,textarea{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:15px}
+.search input{flex:1;min-width:180px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.card .ph{position:relative}.card img{width:100%;height:190px;object-fit:cover;display:block}
+.card .wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.35);font-weight:800;letter-spacing:3px;transform:rotate(-18deg);pointer-events:none}
+.card .body{padding:10px 12px}.card .desc{color:var(--muted);font-size:13px;min-height:34px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.price{color:var(--gold);font-weight:800}
+.album{cursor:pointer}.album:hover{border-color:var(--gold)}
+h2{border-bottom:2px solid var(--gold);padding-bottom:6px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:20;padding:14px}
+.modal.open{display:flex}.modal .box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;max-width:440px;width:100%;max-height:90vh;overflow:auto}
+.modal label{display:block;margin:10px 0 4px;color:var(--muted);font-size:14px}
+.modal input,.modal textarea,.modal select{width:100%}
+.drawer{position:fixed;top:0;inset-inline-end:0;height:100%;width:min(380px,92vw);background:var(--card);border-inline-start:1px solid var(--border);z-index:15;padding:18px;overflow:auto;transform:translateX(-110%);transition:.25s}
+[dir=rtl] .drawer{transform:translateX(110%)}.drawer.open{transform:none}
+.toast{position:fixed;bottom:18px;inset-inline-start:50%;transform:translateX(50%);background:var(--gold);color:#000;padding:11px 20px;border-radius:12px;font-weight:700;display:none;z-index:30;max-width:92vw;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center}
+.stat b{font-size:24px;color:var(--gold);display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid var(--border);padding:8px;text-align:right}
+.muted{color:var(--muted)} .badge{background:#333;border-radius:8px;padding:2px 9px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <img src="/logo.png" alt="ALWANI PHOTO">
+  <div class="brand">ALWANI PHOTO<small>حسين العلواني — مصور كرة قدم | البحرين</small></div>
+  <nav>
+    <button class="ghost" onclick="show('home')">المباريات</button>
+    <button class="ghost" id="accountBtn" onclick="show('account')">حسابي</button>
+    <button class="ghost" id="adminBtn" style="display:none" onclick="show('admin')">لوحة التحكم</button>
+    <button onclick="toggleCart()">السلة (<span id="cartCount">0</span>)</button>
+    <button class="ghost" id="authBtn" onclick="openAuth()">دخول / تسجيل</button>
+  </nav>
+</header>
+<main>
+  <section id="view-home">
+    <div class="hero">
+      <img src="/logo.png" alt="شعار ALWANI PHOTO">
+      <h1>صورتك تستاهل 📸</h1>
+      <p>اختر مباراتك، ابحث برقم قميصك، واشترِ صورك بجودة كاملة.</p>
+    </div>
+    <h2>معرض المباريات</h2>
+    <div class="grid" id="albums"></div>
+    <h2 id="galleryTitle">الصور</h2>
+    <div class="search">
+      <input id="q" placeholder="ابحث برقم القميص (مثال: 10) أو بالوصف (مثال: حارس بالأخضر)">
+      <button onclick="doSearch()">بحث</button>
+      <button class="ghost" onclick="clearSearch()">الكل</button>
+    </div>
+    <div id="completeSet"></div>
+    <div class="grid" id="photos"></div>
+  </section>
+
+  <section id="view-account" style="display:none">
+    <h2>حساب اللاعب</h2>
+    <div id="accountBody"></div>
+  </section>
+
+  <section id="view-admin" style="display:none">
+    <h2>لوحة تحكم المصور</h2>
+    <div class="stats" id="stats"></div>
+    <h3>الإعدادات</h3>
+    <div class="row">
+      <label>سعر الصورة بدون تعديل (فلس) <input id="setPrice" type="number" style="width:110px"></label>
+      <label>فرق تعديل الألوان (فلس) <input id="setGrade" type="number" style="width:110px"></label>
+      <label>الحد الأدنى للطلب (صور) <input id="setMin" type="number" style="width:110px"></label>
+      <button onclick="saveSettings()">حفظ</button>
+    </div>
+    <h3>ألبوم مباراة جديد</h3>
+    <div class="row">
+      <input id="alTitle" placeholder="عنوان المباراة (مثال: الشباب × اتحاد الريف)">
+      <input id="alHome" placeholder="الفريق الأول"><input id="alAway" placeholder="الفريق الثاني">
+      <button onclick="createAlbum()">إنشاء ألبوم</button>
+    </div>
+    <h3>رفع صور (دفعات كبيرة JPG من الآيباد/الهاتف)</h3>
+    <div class="row">
+      <select id="upAlbum"></select>
+      <input id="upNumbers" placeholder="أرقام القمصان (مثال: 10,24) اختياري" style="width:220px">
+      <input id="upFiles" type="file" accept="image/*,.heic,.heif" multiple>
+      <button onclick="uploadPhotos()">رفع ونشر</button>
+    </div>
+    <p class="muted" id="upProgress"></p>
+    <h3>الطلبات</h3>
+    <div id="orders"></div>
+  </section>
+</main>
+
+<div class="drawer" id="cart">
+  <div class="row"><h3 style="margin:0">سلة الصور</h3><button class="ghost" style="margin-inline-start:auto" onclick="toggleCart()">إغلاق</button></div>
+  <div id="cartItems"></div>
+  <label class="row" style="margin:10px 0"><input type="checkbox" id="gradeAll" onchange="setGradeAll(this.checked)"> تعديل ألوان لكل الصور</label>
+  <p id="cartMsg" class="muted"></p>
+  <p>المجموع: <span class="price" id="cartTotal">0.000 د.ب</span></p>
+  <button id="checkoutBtn" style="width:100%" onclick="checkout()">تأكيد الطلب والدفع BenefitPay</button>
+  <p class="muted" style="font-size:13px">بعد تأكيد الطلب حوّل المبلغ عبر BenefitPay، ثم أرسل صورة إثبات الدفع من «حسابي ← طلباتي». بعد تأكيد المصور لاستلام الدفع يُفتح التحميل بجودة كاملة بدون علامة مائية.</p>
+</div>
+
+<div class="modal" id="authModal"><div class="box">
+  <h3>دخول اللاعب</h3>
+  <label>رقم الهاتف</label><input id="liPhone">
+  <label>كلمة المرور</label><input id="liPass" type="password">
+  <div class="row" style="margin-top:14px"><button onclick="login()">دخول</button>
+  <button class="ghost" onclick="closeModal('authModal')">إلغاء</button></div>
+  <hr style="border-color:var(--border)">
+  <h3>حساب جديد</h3>
+  <label>الاسم</label><input id="rgName">
+  <label>رقم الهاتف</label><input id="rgPhone">
+  <label>كلمة المرور</label><input id="rgPass" type="password">
+  <label>الفريق</label><input id="rgTeam">
+  <label>رقم القميص</label><input id="rgJersey" type="number">
+  <div class="row" style="margin-top:14px"><button onclick="register()">إنشاء حساب</button></div>
+  <hr style="border-color:var(--border)">
+  <h3>دخول المصور (المالك)</h3>
+  <label>كلمة مرور المالك</label><input id="ownerPass" type="password">
+  <div class="row" style="margin-top:14px"><button class="ghost" onclick="ownerLogin()">دخول المالك</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<script>
+let S=null, cart=(JSON.parse(localStorage.getItem('cart')||'[]')).map(x=>typeof x==='number'?{id:x,grade:false}:x), currentAlbum=null, completeSetInfo=null;
+const cartIds=()=>cart.map(x=>x.id); const inCart=id=>cart.some(x=>x.id===id); const itemPrice=x=>S.settings.priceFils+(x.grade?S.settings.gradeExtraFils:0);
+const $=id=>document.getElementById(id);
+const fils=f=>(f/1000).toFixed(3)+' د.ب';
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',4200)}
+async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'حدث خطأ');return d}
+async function load(){S=await api('/api/bootstrap');render()}
+function show(v){for(const x of['home','account','admin'])$('view-'+x).style.display=x===v?'':'none';if(v==='admin')loadAdmin();if(v==='account')renderAccount()}
+function render(){
+  $('adminBtn').style.display=S.isOwner?'':'none';
+  $('authBtn').textContent=(S.me||S.isOwner)?'خروج':'دخول / تسجيل';
+  $('albums').innerHTML=S.albums.map(a=>`<div class="card album" onclick="openAlbum(${a.id})"><div class="body"><b>${a.title}</b><div class="desc">${a.photoCount} صورة ${a.venue?'• '+a.venue:''}</div></div></div>`).join('')||'<p class="muted">لا مباريات بعد</p>';
+  $('upAlbum').innerHTML=S.albums.map(a=>`<option value="${a.id}">${a.title}</option>`).join('');
+  renderPhotos(S.photos.filter(p=>!currentAlbum||p.albumId===currentAlbum));
+  renderCart();
+}
+function renderPhotos(list){
+  $('photos').innerHTML=list.map(p=>`<div class="card"><div class="ph"><img src="${p.previewUrl}" loading="lazy"><div class="wm">ALWANI PHOTO</div></div>
+  <div class="body"><div class="desc">${p.description||''} ${p.numbers.length?'• رقم '+p.numbers.join('، '):''}</div>
+  <div class="row"><span class="price">${fils(p.priceFils)}</span><span class="muted">مع تعديل ألوان ${fils(p.gradedPriceFils)}</span>
+  ${S.purchased.includes(p.id)?`<button onclick="location.href='/api/download/${p.id}'">تحميل بجودة كاملة</button>`
+    :`<button onclick="addCart(${p.id})">${inCart(p.id)?'في السلة ✓':'أضف للسلة'}</button>`}
+  <button class="ghost" onclick="fav(${p.id})">${S.favorites.includes(p.id)?'♥':'♡'}</button></div></div></div>`).join('')
+  ||'<p class="muted">لا صور مطابقة</p>';
+}
+function openAlbum(id){currentAlbum=id;const a=S.albums.find(x=>x.id===id);$('galleryTitle').textContent='صور: '+(a?a.title:'');completeSetInfo=null;$('completeSet').innerHTML='';renderPhotos(S.photos.filter(p=>p.albumId===id));window.scrollTo({top:600,behavior:'smooth'})}
+async function doSearch(){
+  const q=$('q').value.trim();
+  const d=await api('/api/search?q='+encodeURIComponent(q)+(currentAlbum?'&albumId='+currentAlbum:''));
+  renderPhotos(d.photos);
+  completeSetInfo=null;$('completeSet').innerHTML='';
+  if(/^\d+$/.test(q)&&d.photos.length){
+    const albumId=currentAlbum||d.photos[0].albumId;
+    const inAlbum=d.photos.filter(p=>p.albumId===albumId);
+    completeSetInfo={albumId,jersey:Number(q),ids:inAlbum.map(p=>p.id)};
+    $('completeSet').innerHTML=`<div class="row" style="margin-bottom:12px"><button onclick="buyCompleteSet()">اشترِ كل صوري في هذه المباراة — ${inAlbum.length} صورة بـ ${fils(inAlbum.length*S.settings.priceFils)} بدون تعديل</button><span class="muted">المجموعة الكاملة مستثناة من الحد الأدنى (${S.settings.minOrderPhotos} صور)</span></div>`;
+  }
+}
+function clearSearch(){$('q').value='';completeSetInfo=null;$('completeSet').innerHTML='';render()}
+function buyCompleteSet(){if(!completeSetInfo)return;for(const id of completeSetInfo.ids)if(!inCart(id))cart.push({id,grade:false});saveCart();toggleCart(true);toast('أُضيفت كل صورك في المباراة للسلة')}
+function addCart(id){if(!inCart(id))cart.push({id,grade:false});saveCart();toast('أُضيفت للسلة')}
+function removeCart(id){cart=cart.filter(x=>x.id!==id);saveCart()}
+function toggleGrade(id,on){const x=cart.find(y=>y.id===id);if(x)x.grade=on;saveCart()}
+function setGradeAll(on){cart.forEach(x=>x.grade=on);saveCart()}
+function saveCart(){localStorage.setItem('cart',JSON.stringify(cart));renderCart();renderPhotos(S.photos.filter(p=>!currentAlbum||p.albumId===currentAlbum))}
+function toggleCart(open){$('cart').classList.toggle('open',open===true?true:undefined)}
+function renderCart(){
+  $('cartCount').textContent=cart.length;
+  const items=cart.map(x=>({x,p:S.photos.find(p=>p.id===x.id)})).filter(r=>r.p);
+  $('cartItems').innerHTML=items.map(({x,p})=>`<div style="margin:10px 0"><div class="row"><img src="${p.previewUrl}" style="width:64px;height:48px;object-fit:cover;border-radius:8px"><span>${p.description||'صورة'} ${p.numbers.length?'#'+p.numbers.join(','):''}</span><span class="price">${fils(itemPrice(x))}</span><button class="ghost" style="margin-inline-start:auto" onclick="removeCart(${p.id})">حذف</button></div>
+  <label class="row" style="font-size:14px"><input type="checkbox" ${x.grade?'checked':''} onchange="toggleGrade(${p.id},this.checked)"> مع تعديل ألوان (+${S.settings.gradeExtraFils} فلس = ${fils(S.settings.priceFils+S.settings.gradeExtraFils)})</label></div>`).join('')||'<p class="muted">السلة فارغة</p>';
+  $('gradeAll').checked=items.length>0&&items.every(r=>r.x.grade);
+  $('cartTotal').textContent=fils(items.reduce((sum,r)=>sum+itemPrice(r.x),0));
+  const min=S.settings.minOrderPhotos;
+  const isSet=completeSetInfo&&completeSetInfo.ids.every(id=>inCart(id));
+  if(items.length&&items.length<min&&!isSet){$('cartMsg').textContent=`الحد الأدنى للطلب ${min} صور — في سلتك ${items.length}. أضف ${min-items.length} صورة أخرى أو اشترِ كل صورك في المباراة.`;$('checkoutBtn').disabled=true}
+  else{$('cartMsg').textContent=isSet&&items.length<min?'مجموعة كاملة — مستثناة من الحد الأدنى ✓':'';$('checkoutBtn').disabled=!items.length}
+}
+async function checkout(){
+  if(!S.me){openAuth();toast('سجّل دخولك أولًا لإتمام الشراء');return}
+  try{
+    const body={items:cart.map(x=>({photoId:x.id,grade:x.grade}))};
+    if(completeSetInfo&&completeSetInfo.ids.every(id=>inCart(id)))body.completeSet={albumId:completeSetInfo.albumId,jersey:completeSetInfo.jersey};
+    const d=await api('/api/order',body);
+    cart=[];saveCart();toggleCart();await load();
+    toast(`تم تسجيل طلبك رقم ${d.order.id} بمبلغ ${fils(d.order.totalFils)}. حوّل عبر BenefitPay ثم أرسل إثبات الدفع من طلباتك.`);
+    show('account');
+  }catch(e){toast(e.message)}
+}
+async function fav(id){if(!S.me){openAuth();return}try{const d=await api('/api/favorite',{photoId:id});S.favorites=d.favorites;render()}catch(e){toast(e.message)}}
+function renderAccount(){
+  if(S.isOwner){$('accountBody').innerHTML='<p>أنت داخل كمالك. استخدم لوحة التحكم.</p>';return}
+  if(!S.me){$('accountBody').innerHTML='<p>سجّل دخولك لعرض محفوظتك ومشترياتك وإشعاراتك.</p><button onclick="openAuth()">دخول / تسجيل</button>';return}
+  const favs=S.photos.filter(p=>S.favorites.includes(p.id));
+  const bought=S.photos.filter(p=>S.purchased.includes(p.id));
+  $('accountBody').innerHTML=`
+    <p><b>${S.me.name}</b> • ${S.me.phone} ${S.me.team?'• '+S.me.team:''} ${S.me.jersey?'• رقم '+S.me.jersey:''}</p>
+    <h3>الإشعارات</h3>${S.notifications.map(n=>`<p>${n.read?'':'🔔 '}<b>${n.title}</b> — ${n.body}</p>`).join('')||'<p class="muted">لا إشعارات</p>'}
+    <button class="ghost" onclick="markRead()">تعليم الكل كمقروء</button>
+    <h3>طلباتي</h3>${S.myOrders.map(o=>`<div style="margin:12px 0"><p>طلب ${o.id} — ${o.photoIds.length} صورة${(o.items||[]).some(i=>i.grade)?' (منها '+(o.items||[]).filter(i=>i.grade).length+' مع تعديل ألوان)':''} — ${fils(o.totalFils)} — <span class="badge">${o.status==='confirmed'?'مؤكد ✓ التحميل مفتوح':o.status==='cancelled'?'ملغي':'بانتظار تأكيد الدفع'}</span></p>
+    ${o.status==='pending'?`<div class="row"><input type="file" id="proof-${o.id}" accept="image/*"><button onclick="uploadProof(${o.id})">${o.proofFile?'استبدال إثبات الدفع':'إرسال إثبات الدفع'}</button>${o.proofFile?'<span class="muted">وصل الإثبات ✓</span>':''}</div>`:''}</div>`).join('')||'<p class="muted">لا طلبات بعد</p>'}
+    <h3>مشترياتي (تحميل بجودة كاملة)</h3><div class="grid">${bought.map(p=>`<div class="card"><div class="ph"><img src="${p.previewUrl}"></div><div class="body"><div class="row"><button onclick="location.href='/api/download/${p.id}'">تحميل الأصلية</button>${(S.purchasedGraded||[]).includes(p.id)?`<button class="ghost" onclick="location.href='/api/download/${p.id}?grade=1'">تحميل المعدّلة الألوان</button>`:''}</div></div></div>`).join('')||'<p class="muted">لا مشتريات مؤكدة بعد</p>'}</div>
+    <h3>المحفوظة ♥</h3><div class="grid">${favs.map(p=>`<div class="card"><div class="ph"><img src="${p.previewUrl}"><div class="wm">ALWANI PHOTO</div></div><div class="body"><button onclick="addCart(${p.id})">أضف للسلة</button></div></div>`).join('')||'<p class="muted">لا صور محفوظة</p>'}</div>`;
+}
+async function uploadProof(orderId){const f=$('proof-'+orderId).files[0];if(!f){toast('اختر صورة إثبات الدفع أولًا');return}try{const dataUrl=await fileToDataUrl(f);await api('/api/order-proof',{orderId,dataUrl});await load();renderAccount();toast('وصل إثبات الدفع ✓ بانتظار تأكيد المصور')}catch(e){toast(e.message)}}
+async function markRead(){await api('/api/notifications-read',{});await load();renderAccount()}
+function openAuth(){if(S.me||S.isOwner){api('/api/logout',{}).then(()=>load().then(()=>toast('تم الخروج')));return}$('authModal').classList.add('open')}
+function closeModal(id){$(id).classList.remove('open')}
+async function login(){try{await api('/api/login',{phone:$('liPhone').value,password:$('liPass').value});closeModal('authModal');await load();toast('أهلًا بك')}catch(e){toast(e.message)}}
+async function register(){try{await api('/api/register',{name:$('rgName').value,phone:$('rgPhone').value,password:$('rgPass').value,team:$('rgTeam').value,jersey:Number($('rgJersey').value)||null});closeModal('authModal');await load();toast('تم إنشاء حسابك')}catch(e){toast(e.message)}}
+async function ownerLogin(){try{await api('/api/owner-login',{password:$('ownerPass').value});closeModal('authModal');await load();show('admin')}catch(e){toast(e.message)}}
+// ----- المالك -----
+async function loadAdmin(){
+  try{const d=await api('/api/admin/dashboard');
+  $('setPrice').value=d.settings.priceFils;$('setGrade').value=d.settings.gradeExtraFils;$('setMin').value=d.settings.minOrderPhotos;
+  $('stats').innerHTML=`
+    <div class="stat"><b>${fils(d.earningsTodayFils)}</b>أرباح اليوم</div>
+    <div class="stat"><b>${fils(d.earningsMonthFils)}</b>أرباح الشهر</div>
+    <div class="stat"><b>${fils(d.earningsTotalFils)}</b>إجمالي الأرباح</div>
+    <div class="stat"><b>${d.buyers}</b>عدد المشترين</div>
+    <div class="stat"><b>${d.players}</b>حسابات اللاعبين</div>`;
+  $('orders').innerHTML='<table><tr><th>#</th><th>اللاعب</th><th>الهاتف</th><th>صور</th><th>معدّلة</th><th>المبلغ</th><th>الإثبات</th><th>الحالة</th><th></th></tr>'+
+    d.orders.map(o=>`<tr><td>${o.id}</td><td>${o.playerName}</td><td>${o.phone}</td><td>${o.photoIds.length}</td><td>${(o.items||[]).filter(i=>i.grade).length}</td><td>${fils(o.totalFils)}</td><td>${o.proofFile?`<a href="/api/admin/proof/${o.id}" target="_blank" style="color:var(--gold)">عرض الإثبات</a>`:'—'}</td>
+    <td>${o.status==='confirmed'?'مؤكد ✓':o.status==='cancelled'?'ملغي':'بانتظار الدفع'}</td>
+    <td>${o.status==='pending'?`<button onclick="orderAction(${o.id},'confirm')">تأكيد استلام BenefitPay</button> <button class="ghost" onclick="orderAction(${o.id},'cancel')">إلغاء</button>`:''}</td></tr>`).join('')+'</table>';
+  }catch(e){toast(e.message)}
+}
+async function saveSettings(){try{await api('/api/admin/settings',{priceFils:Number($('setPrice').value),gradeExtraFils:Number($('setGrade').value),minOrderPhotos:Number($('setMin').value)});await load();toast('حُفظت الإعدادات')}catch(e){toast(e.message)}}
+async function createAlbum(){try{const d=await api('/api/admin/album',{title:$('alTitle').value,homeTeam:$('alHome').value,awayTeam:$('alAway').value});await load();toast('أُنشئ ألبوم '+d.album.title)}catch(e){toast(e.message)}}
+async function orderAction(id,action){try{await api('/api/admin/order',{id,action});loadAdmin();toast('تم')}catch(e){toast(e.message)}}
+function fileToDataUrl(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
+async function uploadPhotos(){
+  const files=[...$('upFiles').files];if(!files.length){toast('اختر صورًا أولًا');return}
+  const albumId=Number($('upAlbum').value);
+  const numbers=$('upNumbers').value.split(/[,\s]+/).filter(Boolean).map(Number);
+  let done=0,failed=0;
+  for(const f of files){
+    try{const dataUrl=await fileToDataUrl(f);
+      await api('/api/admin/upload',{albumId,dataUrl,numbers,notify:done===files.length-1});
+      done++;
+    }catch(e){failed++}
+    $('upProgress').textContent=`رُفع ${done} من ${files.length}${failed?' — تعذّرت '+failed:''}`;
+  }
+  await load();toast(`اكتمل الرفع: ${done} صورة${failed?'، تعذّرت '+failed:''}`);
+}
+load().catch(e=>toast(e.message));
+</script>
+</body>
+</html>
