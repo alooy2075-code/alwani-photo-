@@ -36,8 +36,9 @@ h2{border-bottom:2px solid var(--gold);padding-bottom:6px}
 .modal.open{display:flex}.modal .box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;max-width:440px;width:100%;max-height:90vh;overflow:auto}
 .modal label{display:block;margin:10px 0 4px;color:var(--muted);font-size:14px}
 .modal input,.modal textarea,.modal select{width:100%}
-.drawer{position:fixed;top:0;inset-inline-end:0;height:100%;width:min(380px,92vw);background:var(--card);border-inline-start:1px solid var(--border);z-index:15;padding:18px;overflow:auto;transform:translateX(-110%);transition:.25s}
-[dir=rtl] .drawer{transform:translateX(110%)}.drawer.open{transform:none}
+.drawer{position:fixed;top:0;inset-inline-end:0;height:100%;width:min(380px,92vw);background:var(--card);border-inline-start:1px solid var(--border);z-index:15;padding:18px;overflow:auto;transform:translateX(110%);visibility:hidden;pointer-events:none;transition:transform .25s,visibility 0s .25s}
+[dir=rtl] .drawer{transform:translateX(-110%)}
+.drawer.open{transform:none;visibility:visible;pointer-events:auto;transition:transform .25s}
 .toast{position:fixed;bottom:18px;inset-inline-start:50%;transform:translateX(50%);background:var(--gold);color:#000;padding:11px 20px;border-radius:12px;font-weight:700;display:none;z-index:30;max-width:92vw;text-align:center}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center}
@@ -63,11 +64,18 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
     <div class="hero">
       <img src="/logo.png" alt="شعار ALWANI PHOTO">
       <h1>صورتك تستاهل 📸</h1>
-      <p>اختر مباراتك، ابحث برقم قميصك، واشترِ صورك بجودة كاملة.</p>
+      <p>اختر مباراتك، وستجد صورك مجمّعة تلقائيًا في مجلدك الخاص بالتعرّف على الوجه 📂</p>
     </div>
     <h2>معرض المباريات</h2>
     <div class="grid" id="albums"></div>
     <h2 id="galleryTitle">الصور</h2>
+    <div class="row" id="albumTools" style="display:none;margin:10px 0">
+      <button onclick="showFolders()">📂 مجلدات اللاعبين</button>
+      <button class="ghost" onclick="showAllPhotos()">🖼️ كل الصور</button>
+      <label class="ghost" style="border:1px solid var(--border);border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer">📷 اعثر على صوري بصورة وجهي
+        <input type="file" accept="image/*" capture="user" style="display:none" onchange="findBySelfie(this)"></label>
+    </div>
+    <div id="players"></div>
     <div class="search">
       <input id="q" placeholder="ابحث برقم القميص (مثال: 10) أو بالوصف (مثال: حارس بالأخضر)">
       <button onclick="doSearch()">بحث</button>
@@ -98,12 +106,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
       <input id="alHome" placeholder="الفريق الأول"><input id="alAway" placeholder="الفريق الثاني">
       <button onclick="createAlbum()">إنشاء ألبوم</button>
     </div>
-    <h3>رفع صور (دفعات كبيرة JPG من الآيباد/الهاتف)</h3>
+    <h3>رفع صور (دفعات كبيرة JPG من الآيباد/الهاتف) — الفرز على اللاعبين تلقائي بالتعرّف على الوجه، بدون أرقام وبدون اختيار يدوي</h3>
     <div class="row">
       <select id="upAlbum"></select>
-      <input id="upNumbers" placeholder="أرقام القمصان (مثال: 10,24) اختياري" style="width:220px">
       <input id="upFiles" type="file" accept="image/*,.heic,.heif" multiple>
-      <button onclick="uploadPhotos()">رفع ونشر</button>
+      <button onclick="uploadPhotos()">رفع وفرز تلقائي بالوجه</button>
+      <button class="ghost" onclick="autoSortExisting()">فرز صور الألبوم الموجودة بالوجه</button>
     </div>
     <p class="muted" id="upProgress"></p>
     <h3>الطلبات</h3>
@@ -112,7 +120,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
 </main>
 
 <div class="drawer" id="cart">
-  <div class="row"><h3 style="margin:0">سلة الصور</h3><button class="ghost" style="margin-inline-start:auto" onclick="toggleCart()">إغلاق</button></div>
+  <div class="row"><h3 style="margin:0">سلة الصور</h3><button class="ghost" style="margin-inline-start:auto" onclick="toggleCart(false)">إغلاق</button></div>
   <div id="cartItems"></div>
   <label class="row" style="margin:10px 0"><input type="checkbox" id="gradeAll" onchange="setGradeAll(this.checked)"> تعديل ألوان لكل الصور</label>
   <p id="cartMsg" class="muted"></p>
@@ -121,20 +129,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
   <p class="muted" style="font-size:13px">بعد تأكيد الطلب حوّل المبلغ عبر BenefitPay، ثم أرسل صورة إثبات الدفع من «حسابي ← طلباتي». بعد تأكيد المصور لاستلام الدفع يُفتح التحميل بجودة كاملة بدون علامة مائية.</p>
 </div>
 
-<div class="modal" id="authModal"><div class="box">
+<div class="modal" id="authModal" onclick="if(event.target===this)closeModal('authModal')"><div class="box">
   <h3>دخول اللاعب</h3>
-  <label>رقم الهاتف</label><input id="liPhone">
-  <label>كلمة المرور</label><input id="liPass" type="password">
-  <div class="row" style="margin-top:14px"><button onclick="login()">دخول</button>
+  <p class="muted" style="font-size:14px">بدون بريد وبدون كلمة مرور — اسمك ورقم قميصك ورقم هاتفك فقط. نفس رقم الهاتف يعيدك لحسابك وطلباتك.</p>
+  <label>الاسم</label><input id="plName" placeholder="مثال: علي محمد">
+  <label>رقم القميص</label><input id="plJersey" type="number" placeholder="مثال: 10">
+  <label>رقم الهاتف</label><input id="plPhone" type="tel" placeholder="مثال: 3xxxxxxx">
+  <div class="row" style="margin-top:14px"><button onclick="playerEnter()">دخول</button>
   <button class="ghost" onclick="closeModal('authModal')">إلغاء</button></div>
-  <hr style="border-color:var(--border)">
-  <h3>حساب جديد</h3>
-  <label>الاسم</label><input id="rgName">
-  <label>رقم الهاتف</label><input id="rgPhone">
-  <label>كلمة المرور</label><input id="rgPass" type="password">
-  <label>الفريق</label><input id="rgTeam">
-  <label>رقم القميص</label><input id="rgJersey" type="number">
-  <div class="row" style="margin-top:14px"><button onclick="register()">إنشاء حساب</button></div>
   <hr style="border-color:var(--border)">
   <h3>دخول المصور (المالك)</h3>
   <label>كلمة مرور المالك</label><input id="ownerPass" type="password">
@@ -161,14 +163,14 @@ function render(){
 }
 function renderPhotos(list){
   $('photos').innerHTML=list.map(p=>`<div class="card"><div class="ph"><img src="${p.previewUrl}" loading="lazy"><div class="wm">ALWANI PHOTO</div></div>
-  <div class="body"><div class="desc">${p.description||''} ${p.numbers.length?'• رقم '+p.numbers.join('، '):''}</div>
+  <div class="body"><div class="desc">${cleanDesc(p)} ${p.numbers.length?'• رقم '+p.numbers.join('، '):''}</div>
   <div class="row"><span class="price">${fils(p.priceFils)}</span><span class="muted">مع تعديل ألوان ${fils(p.gradedPriceFils)}</span>
   ${S.purchased.includes(p.id)?`<button onclick="location.href='/api/download/${p.id}'">تحميل بجودة كاملة</button>`
     :`<button onclick="addCart(${p.id})">${inCart(p.id)?'في السلة ✓':'أضف للسلة'}</button>`}
   <button class="ghost" onclick="fav(${p.id})">${S.favorites.includes(p.id)?'♥':'♡'}</button></div></div></div>`).join('')
   ||'<p class="muted">لا صور مطابقة</p>';
 }
-function openAlbum(id){currentAlbum=id;const a=S.albums.find(x=>x.id===id);$('galleryTitle').textContent='صور: '+(a?a.title:'');completeSetInfo=null;$('completeSet').innerHTML='';renderPhotos(S.photos.filter(p=>p.albumId===id));window.scrollTo({top:600,behavior:'smooth'})}
+function openAlbum(id){currentAlbum=id;const a=S.albums.find(x=>x.id===id);$('galleryTitle').textContent='صور: '+(a?a.title:'');completeSetInfo=null;$('completeSet').innerHTML='';$('albumTools').style.display='';showFolders();window.scrollTo({top:600,behavior:'smooth'})}
 async function doSearch(){
   const q=$('q').value.trim();
   const d=await api('/api/search?q='+encodeURIComponent(q)+(currentAlbum?'&albumId='+currentAlbum:''));
@@ -188,11 +190,11 @@ function removeCart(id){cart=cart.filter(x=>x.id!==id);saveCart()}
 function toggleGrade(id,on){const x=cart.find(y=>y.id===id);if(x)x.grade=on;saveCart()}
 function setGradeAll(on){cart.forEach(x=>x.grade=on);saveCart()}
 function saveCart(){localStorage.setItem('cart',JSON.stringify(cart));renderCart();renderPhotos(S.photos.filter(p=>!currentAlbum||p.albumId===currentAlbum))}
-function toggleCart(open){$('cart').classList.toggle('open',open===true?true:undefined)}
+function toggleCart(open){const c=$('cart');if(open===undefined)c.classList.toggle('open');else c.classList.toggle('open',!!open)}
 function renderCart(){
   $('cartCount').textContent=cart.length;
   const items=cart.map(x=>({x,p:S.photos.find(p=>p.id===x.id)})).filter(r=>r.p);
-  $('cartItems').innerHTML=items.map(({x,p})=>`<div style="margin:10px 0"><div class="row"><img src="${p.previewUrl}" style="width:64px;height:48px;object-fit:cover;border-radius:8px"><span>${p.description||'صورة'} ${p.numbers.length?'#'+p.numbers.join(','):''}</span><span class="price">${fils(itemPrice(x))}</span><button class="ghost" style="margin-inline-start:auto" onclick="removeCart(${p.id})">حذف</button></div>
+  $('cartItems').innerHTML=items.map(({x,p})=>`<div style="margin:10px 0"><div class="row"><img src="${p.previewUrl}" style="width:64px;height:48px;object-fit:cover;border-radius:8px"><span>${cleanDesc(p)||'صورة'} ${p.numbers.length?'#'+p.numbers.join(','):''}</span><span class="price">${fils(itemPrice(x))}</span><button class="ghost" style="margin-inline-start:auto" onclick="removeCart(${p.id})">حذف</button></div>
   <label class="row" style="font-size:14px"><input type="checkbox" ${x.grade?'checked':''} onchange="toggleGrade(${p.id},this.checked)"> مع تعديل ألوان (+${S.settings.gradeExtraFils} فلس = ${fils(S.settings.priceFils+S.settings.gradeExtraFils)})</label></div>`).join('')||'<p class="muted">السلة فارغة</p>';
   $('gradeAll').checked=items.length>0&&items.every(r=>r.x.grade);
   $('cartTotal').textContent=fils(items.reduce((sum,r)=>sum+itemPrice(r.x),0));
@@ -207,7 +209,7 @@ async function checkout(){
     const body={items:cart.map(x=>({photoId:x.id,grade:x.grade}))};
     if(completeSetInfo&&completeSetInfo.ids.every(id=>inCart(id)))body.completeSet={albumId:completeSetInfo.albumId,jersey:completeSetInfo.jersey};
     const d=await api('/api/order',body);
-    cart=[];saveCart();toggleCart();await load();
+    cart=[];saveCart();toggleCart(false);await load();
     toast(`تم تسجيل طلبك رقم ${d.order.id} بمبلغ ${fils(d.order.totalFils)}. حوّل عبر BenefitPay ثم أرسل إثبات الدفع من طلباتك.`);
     show('account');
   }catch(e){toast(e.message)}
@@ -231,8 +233,7 @@ async function uploadProof(orderId){const f=$('proof-'+orderId).files[0];if(!f){
 async function markRead(){await api('/api/notifications-read',{});await load();renderAccount()}
 function openAuth(){if(S.me||S.isOwner){api('/api/logout',{}).then(()=>load().then(()=>toast('تم الخروج')));return}$('authModal').classList.add('open')}
 function closeModal(id){$(id).classList.remove('open')}
-async function login(){try{await api('/api/login',{phone:$('liPhone').value,password:$('liPass').value});closeModal('authModal');await load();toast('أهلًا بك')}catch(e){toast(e.message)}}
-async function register(){try{await api('/api/register',{name:$('rgName').value,phone:$('rgPhone').value,password:$('rgPass').value,team:$('rgTeam').value,jersey:Number($('rgJersey').value)||null});closeModal('authModal');await load();toast('تم إنشاء حسابك')}catch(e){toast(e.message)}}
+async function playerEnter(){try{await api('/api/player-enter',{name:$('plName').value,jersey:Number($('plJersey').value),phone:$('plPhone').value});closeModal('authModal');await load();toast('أهلًا بك ✓')}catch(e){toast(e.message)}}
 async function ownerLogin(){try{await api('/api/owner-login',{password:$('ownerPass').value});closeModal('authModal');await load();show('admin')}catch(e){toast(e.message)}}
 // ----- المالك -----
 async function loadAdmin(){
@@ -257,17 +258,203 @@ function fileToDataUrl(f){return new Promise((res,rej)=>{const r=new FileReader(
 async function uploadPhotos(){
   const files=[...$('upFiles').files];if(!files.length){toast('اختر صورًا أولًا');return}
   const albumId=Number($('upAlbum').value);
-  const numbers=$('upNumbers').value.split(/[,\s]+/).filter(Boolean).map(Number);
-  let done=0,failed=0;
+  let done=0,failed=0,facesFound=0;
+  $('upProgress').textContent='جارٍ تحميل نموذج التعرّف على الوجه…';
+  const faceOk=await loadFaceApi().then(()=>true).catch(()=>false);
+  if(!faceOk)toast('تعذّر تحميل نموذج الوجه — سيتم الرفع بدون فرز، ويمكن الفرز لاحقًا بزر «فرز صور الألبوم الموجودة»');
   for(const f of files){
-    try{const dataUrl=await fileToDataUrl(f);
-      await api('/api/admin/upload',{albumId,dataUrl,numbers,notify:done===files.length-1});
+    try{
+      let description='';
+      if(faceOk){
+        $('upProgress').textContent=`تحليل الوجوه ورفع ${done+1} من ${files.length}…`;
+        try{const faces=await analyzeFile(f);facesFound+=faces.length;description=encodeFaces(faces)}catch(e){}
+      }
+      const dataUrl=await fileToDataUrl(f);
+      await api('/api/admin/upload',{albumId,dataUrl,numbers:[],description,notify:done===files.length-1});
       done++;
     }catch(e){failed++}
-    $('upProgress').textContent=`رُفع ${done} من ${files.length}${failed?' — تعذّرت '+failed:''}`;
+    $('upProgress').textContent=`رُفع ${done} من ${files.length}${failed?' — تعذّرت '+failed:''} — وجوه مكتشفة: ${facesFound}`;
   }
-  await load();toast(`اكتمل الرفع: ${done} صورة${failed?'، تعذّرت '+failed:''}`);
+  await load();toast(`اكتمل الرفع والفرز التلقائي: ${done} صورة، ${facesFound} وجهًا${failed?'، تعذّرت '+failed:''}`);
 }
+async function autoSortExisting(){
+  const albumId=Number($('upAlbum').value);
+  const list=S.photos.filter(p=>p.albumId===albumId&&!photoFaces(p).length);
+  if(!list.length){toast('كل صور هذا الألبوم مفروزة بالوجه أصلًا ✓');return}
+  $('upProgress').textContent='جارٍ تحميل نموذج التعرّف على الوجه…';
+  try{await loadFaceApi()}catch(e){toast('تعذّر تحميل نموذج الوجه، تحقق من الإنترنت');return}
+  let done=0,facesFound=0;
+  for(const p of list){
+    try{
+      const img=await loadImg(p.previewUrl);
+      const faces=await analyzeCanvas(imgToCanvas(img,1280));
+      facesFound+=faces.length;
+      await api('/api/admin/photo',{id:p.id,description:(cleanDesc(p)+' '+encodeFaces(faces)).trim()});
+    }catch(e){}
+    done++;$('upProgress').textContent=`فرز بالوجه: ${done} من ${list.length} — وجوه مكتشفة: ${facesFound}`;
+  }
+  await load();toast(`اكتمل الفرز التلقائي: ${done} صورة، ${facesFound} وجهًا`);
+}
+
+// ===== الفرز التلقائي بالتعرّف على الوجه (يعمل في متصفح المصور/اللاعب، بدون خادم إضافي) =====
+// بصمة الوجه (128 رقمًا) تُحفظ مضغوطة داخل وصف الصورة بصيغة @@F:... وتُخفى عن العرض،
+// حتى يعمل الفرز بتحديث ملف واحد فقط وبدون تغيير الخادم أو قاعدة البيانات.
+const FACE_CDN='https://unpkg.com/@vladmandic/face-api@1.7.15';
+let faceApiPromise=null;
+function loadFaceApi(){
+  if(window.faceapi&&faceApiPromise)return faceApiPromise;
+  faceApiPromise=(async()=>{
+    if(!window.faceapi)await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=FACE_CDN+'/dist/face-api.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+    await Promise.all([
+      faceapi.nets.tinyFaceDetector.loadFromUri(FACE_CDN+'/model'),
+      faceapi.nets.faceLandmark68TinyNet.loadFromUri(FACE_CDN+'/model'),
+      faceapi.nets.faceRecognitionNet.loadFromUri(FACE_CDN+'/model'),
+    ]);
+  })();
+  return faceApiPromise;
+}
+function cleanDesc(p){return (p.description||'').replace(/@@F:[A-Za-z0-9+/=,;:]+/g,'').trim()}
+function encodeFaces(faces){
+  if(!faces.length)return '';
+  return '@@F:'+faces.map(f=>{
+    const q=new Int8Array(128);
+    for(let i=0;i<128;i++)q[i]=Math.max(-127,Math.min(127,Math.round(f.desc[i]*200)));
+    let bin='';q.forEach(v=>bin+=String.fromCharCode(v&255));
+    return [f.x,f.y,f.w,f.h].map(v=>Math.round(v*1000)).join(',')+':'+btoa(bin);
+  }).join(';');
+}
+function photoFaces(p){
+  const m=(p.description||'').match(/@@F:([A-Za-z0-9+/=,;:]+)/);
+  if(!m)return[];
+  return m[1].split(';').filter(Boolean).map(part=>{
+    const [box,b64]=part.split(':');const [x,y,w,h]=box.split(',').map(v=>Number(v)/1000);
+    const bin=atob(b64);const desc=new Float32Array(128);
+    for(let i=0;i<128;i++){let v=bin.charCodeAt(i);if(v>127)v-=256;desc[i]=v/200}
+    return{x,y,w,h,desc,photo:p};
+  }).filter(f=>isFinite(f.x)&&f.w>0);
+}
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
+function imgToCanvas(img,maxDim){
+  const scale=Math.min(1,maxDim/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));
+  const c=document.createElement('canvas');
+  c.width=Math.round((img.naturalWidth||img.width)*scale);c.height=Math.round((img.naturalHeight||img.height)*scale);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c;
+}
+async function analyzeCanvas(canvas){
+  const dets=await faceapi.detectAllFaces(canvas,new faceapi.TinyFaceDetectorOptions({inputSize:832,scoreThreshold:0.3}))
+    .withFaceLandmarks(true).withFaceDescriptors();
+  return dets.filter(d=>d.detection.box.width>=26)
+    .sort((a,b)=>b.detection.box.width-a.detection.box.width).slice(0,8)
+    .map(d=>({x:d.detection.box.x/canvas.width,y:d.detection.box.y/canvas.height,
+      w:d.detection.box.width/canvas.width,h:d.detection.box.height/canvas.height,
+      desc:Array.from(d.descriptor)}));
+}
+async function analyzeFile(file){
+  const url=URL.createObjectURL(file);
+  try{const img=await loadImg(url);return await analyzeCanvas(imgToCanvas(img,1280))}
+  finally{URL.revokeObjectURL(url)}
+}
+const faceDist=(a,b)=>{let s=0;for(let i=0;i<128;i++){const d=a[i]-b[i];s+=d*d}return Math.sqrt(s)};
+// تجميع وجوه الألبوم في مجلد لكل لاعب تلقائيًا
+function buildFolders(albumId){
+  const photos=S.photos.filter(p=>p.albumId===albumId);
+  const faces=photos.flatMap(photoFaces).sort((a,b)=>b.w-a.w);
+  const clusters=[];
+  for(const f of faces){
+    let best=null,bd=9;
+    for(const c of clusters){const d=faceDist(f.desc,c.centroid);if(d<bd){bd=d;best=c}}
+    if(best&&bd<0.52){
+      best.faces.push(f);
+      best.centroid=best.centroid.map((v,i)=>(v*(best.faces.length-1)+f.desc[i])/best.faces.length);
+    }else clusters.push({centroid:Array.from(f.desc),faces:[f]});
+  }
+  // دمج المجلدات المتقاربة جدًا (نفس اللاعب بزوايا مختلفة)
+  let merged=true;
+  while(merged){merged=false;
+    outer:for(let i=0;i<clusters.length;i++)for(let j=i+1;j<clusters.length;j++){
+      if(faceDist(clusters[i].centroid,clusters[j].centroid)<0.45){
+        clusters[i].faces.push(...clusters[j].faces);
+        clusters[i].centroid=clusters[i].centroid.map((v,k)=>(v+clusters[j].centroid[k])/2);
+        clusters.splice(j,1);merged=true;break outer;
+      }
+    }
+  }
+  const folders=clusters.map(c=>{
+    const ids=[...new Set(c.faces.map(f=>f.photo.id))];
+    const nums={};c.faces.forEach(f=>f.photo.numbers.forEach(n=>nums[n]=(nums[n]||0)+1));
+    const jersey=Object.keys(nums).sort((a,b)=>nums[b]-nums[a])[0];
+    const cover=c.faces.slice().sort((a,b)=>b.w-a.w)[0];
+    return{centroid:c.centroid,photoIds:ids,photos:ids.map(id=>photos.find(p=>p.id===id)),
+      jersey:jersey?Number(jersey):null,cover};
+  }).sort((a,b)=>b.photoIds.length-a.photoIds.length);
+  folders.forEach((f,i)=>f.label=f.jersey?('لاعب رقم '+f.jersey):('لاعب '+(i+1)));
+  const inFolders=new Set(folders.flatMap(f=>f.photoIds));
+  const rest=photos.filter(p=>!inFolders.has(p.id));
+  return{folders,rest,photos};
+}
+let currentFolders=[];
+function showFolders(){
+  if(!currentAlbum){showAllPhotos();return}
+  const{folders,rest}=buildFolders(currentAlbum);
+  currentFolders=folders;
+  $('completeSet').innerHTML='';
+  if(!folders.length){
+    $('players').innerHTML='<p class="muted">لم تُفرز صور هذه المباراة بالوجه بعد — تظهر كل الصور بالأسفل، ويمكن للمصور فرزها من لوحة التحكم بزر «فرز صور الألبوم الموجودة بالوجه».</p>';
+    renderPhotos(S.photos.filter(p=>p.albumId===currentAlbum));return;
+  }
+  $('players').innerHTML='<h3>📂 مجلدات اللاعبين (فرز تلقائي بالوجه) — افتح مجلدك</h3><div class="grid">'+
+    folders.map((f,i)=>`<div class="card album" onclick="openFolder(${i})"><div class="ph">
+      <img src="${f.cover.photo.previewUrl}" style="object-position:${Math.round((f.cover.x+f.cover.w/2)*100)}% ${Math.round((f.cover.y+f.cover.h/2)*100)}%">
+      <div class="wm">ALWANI PHOTO</div></div>
+      <div class="body"><b>📂 ${f.label}</b><div class="desc">${f.photoIds.length} صورة</div>
+      <button onclick="event.stopPropagation();selectAllFolder(${i})">اختر كل صوري ✓</button></div></div>`).join('')+
+    (rest.length?`<div class="card album" onclick="openRest()"><div class="ph"><img src="${rest[0].previewUrl}"><div class="wm">ALWANI PHOTO</div></div>
+      <div class="body"><b>📂 صور بدون وجه واضح</b><div class="desc">${rest.length} صورة</div></div></div>`:'')+
+    '</div>';
+  $('photos').innerHTML='';
+}
+function showAllPhotos(){$('players').innerHTML='';$('completeSet').innerHTML='';renderPhotos(S.photos.filter(p=>!currentAlbum||p.albumId===currentAlbum))}
+function openRest(){
+  const{rest}=buildFolders(currentAlbum);
+  $('players').innerHTML='<div class="row"><button class="ghost" onclick="showFolders()">⬅ مجلدات اللاعبين</button><b>صور بدون وجه واضح — ${rest.length} صورة</b></div>';
+  renderPhotos(rest);
+}
+// زر «اختر كل صوري»: يضيف كل صور مجلد اللاعب للسلة بضغطة واحدة
+function selectAllFolder(i){
+  const f=currentFolders[i];if(!f)return;
+  let added=0;
+  for(const id of f.photoIds)if(!inCart(id)&&!S.purchased.includes(id)){cart.push({id,grade:false});added++}
+  if(f.jersey)completeSetInfo={albumId:currentAlbum,jersey:f.jersey,ids:f.photoIds};
+  saveCart();toggleCart(true);
+  toast(added?`أُضيفت كل صور ${f.label} للسلة (${f.photoIds.length} صورة) ✓`:'كل صور هذا المجلد في سلتك أصلًا ✓');
+}
+function openFolder(i){
+  const f=currentFolders[i];if(!f)return;
+  $('players').innerHTML=`<div class="row" style="margin-bottom:12px">
+    <button class="ghost" onclick="showFolders()">⬅ مجلدات اللاعبين</button>
+    <b>📂 ${f.label} — ${f.photoIds.length} صورة</b>
+    <button onclick="selectAllFolder(${i})">اختر كل صوري (${f.photoIds.length}) — ${fils(f.photoIds.length*S.settings.priceFils)} بدون تعديل</button>
+    <span class="muted">بضغطة واحدة تُضاف كل صورك للسلة</span></div>`;
+  renderPhotos(f.photos);
+}
+// اللاعب يعثر على مجلده بصورة وجهه (سيلفي) دون أي رقم أو بحث يدوي
+async function findBySelfie(input){
+  const file=input.files[0];input.value='';if(!file)return;
+  if(!currentAlbum){toast('اختر مباراة أولًا');return}
+  toast('جارٍ التعرّف على وجهك…');
+  try{
+    await loadFaceApi();
+    const faces=await analyzeFile(file);
+    if(!faces.length){toast('لم أتعرّف على وجه واضح في الصورة — جرّب صورة أقرب وإضاءة أفضل');return}
+    const{folders}=buildFolders(currentAlbum);currentFolders=folders;
+    let best=-1,bd=9;
+    folders.forEach((f,i)=>{const d=faceDist(faces[0].desc,f.centroid);if(d<bd){bd=d;best=i}});
+    if(best<0||bd>0.55){toast('لم أجد مجلدًا مطابقًا لوجهك في هذه المباراة — تصفّح مجلدات اللاعبين أو كل الصور');showFolders();return}
+    openFolder(best);
+    toast('وجدنا مجلدك ✓ هذه صورك');
+  }catch(e){toast('تعذّر التعرّف على الوجه، تحقق من الإنترنت وجرّب مجددًا')}
+}
+
 load().catch(e=>toast(e.message));
 </script>
 <style>.drawer:not(.open){display:none!important}</style></body>
