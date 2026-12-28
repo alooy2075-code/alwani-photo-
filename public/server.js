@@ -177,6 +177,22 @@ async function api(req, res, url) {
   }
 
   // ----- حساب اللاعب -----
+  // دخول اللاعب: الاسم + رقم القميص + رقم الهاتف فقط — بدون بريد وبدون كلمة مرور.
+  // نفس رقم الهاتف = نفس الحساب، فتبقى طلباته ومشترياته ومحفوظته كما هي.
+  if (p === "/api/player-enter") {
+    const name = String(body.name || "").trim();
+    const phone = String(body.phone || "").replace(/[\s-]/g, "");
+    const jersey = body.jersey != null && body.jersey !== "" ? Number(body.jersey) : null;
+    if (!name || !phone || jersey == null || isNaN(jersey))
+      return sendJson(res, 400, { error: "اكتب اسمك ورقم قميصك ورقم هاتفك" });
+    let pl = db.players.find((x) => String(x.phone).replace(/[\s-]/g, "") === phone);
+    if (!pl) {
+      pl = { id: db.nextId.player++, name, phone, passwordHash: hashPw(crypto.randomBytes(16).toString("hex")), team: body.team || "", jersey, favorites: [], createdAt: new Date().toISOString() };
+      db.players.push(pl);
+    } else { pl.name = name; pl.jersey = jersey; }
+    newSession(res, { role: "player", playerId: pl.id }); saveDb();
+    return sendJson(res, 200, { ok: true });
+  }
   if (p === "/api/register") {
     const { name, phone, password, team, jersey } = body;
     if (!name || !phone || !password) return sendJson(res, 400, { error: "الاسم ورقم الهاتف وكلمة المرور مطلوبة" });
